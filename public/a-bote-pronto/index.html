@@ -102,6 +102,7 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}legend{font-weight:800
 .seg button{padding:8px 4px}.seg [aria-pressed=true]{background:var(--dark);color:#fff;border-color:var(--dark)}
 :root[data-theme=dark] .seg [aria-pressed=true]{background:var(--lemon);color:var(--dark);border-color:var(--lemon)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .seg [aria-pressed=true]{background:var(--lemon);color:var(--dark);border-color:var(--lemon)}}
+.pase{background:#fff;color:#3b0d28;border-radius:28px;padding:10px 10px 18px;display:grid;justify-items:center}.pase svg{width:min(70vw,290px);display:block}.pase b{font:400 clamp(40px,13vw,60px)/1 "Bowlby One",Impact,sans-serif;letter-spacing:.06em}
 .code{font:400 clamp(56px,19vw,104px)/1 "Bowlby One",Impact,sans-serif;letter-spacing:.06em;text-align:center;background:var(--paper);border-radius:28px;padding:26px 8px}
 #cod{font:400 40px/1.1 "Bowlby One",Impact,sans-serif;text-align:center;letter-spacing:.1em;text-transform:uppercase}
 .pl{display:grid;grid-template-columns:1fr 48px;gap:8px}.pl button{padding:0}
@@ -133,6 +134,7 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}legend{font-weight:800
 <section class="scr" id="app" hidden aria-live="off"></section>
 </main>
 
+<script src="qr.js"></script>
 <script>
 {
 const FAM=`Acaba siempre en el cajón de los trastos|Excusa para no fregar los platos|Lo primero que salvarías de casa|Animal que no querrías de mascota|La abuela lo guarda «por si acaso»|El perro se ha comido ____|Ingrediente raro para una tortilla|Se pierde entre los cojines del sofá
@@ -221,10 +223,10 @@ crear(){show(h2('Partida nueva')+'<p>Quien crea la partida elige cómo se juega.
 unir(){show(h2('Escribe el código')+`<form id="fu" class="scr" style="width:100%"><input id="cod" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código de cuatro caracteres" value="${esc(note)}"><p class="err" id="ce" role="alert"></p><div class="row"><button class="go">Entrar</button><button type="button" class="txt" data-go="home">Volver</button></div></form>`);note=''},
 uno(){show(h2('Un solo móvil')+'<p>Escribís por turnos con la misma letra y la misma carta. Las repetidas se detectan solas. Poned primero a quien tenga los lóbulos de las orejas más pequeños: empieza de árbitro.</p>'+`<fieldset><legend>Jugadores</legend>${names.map((n,i)=>`<div class="pl"><input id="n${i}" data-n="${i}" maxlength="16" placeholder="Jugador ${i+1}" aria-label="Nombre del jugador ${i+1}" value="${esc(n)}"><button data-del="${i}" aria-label="Quitar jugador ${i+1}" ${names.length<3?'disabled':''}>×</button></div>`).join('')}${names.length<8?'<div class="row"><button data-a="mas">Añadir jugador</button></div>':''}</fieldset>`+opts()+`<div class="row"><button class="go" data-a="uno" ${opt.d===2&&!own().length?'disabled':''}>Empezar</button><button class="txt" data-go="home">Volver</button></div>`)},
 cartas(){const l=lines();show(h2('Vuestras cartas')+`<p>Una categoría por línea; cada ocho líneas forman una carta. Para dejar un hueco en la frase, escribe ____.</p><textarea id="tc" rows="12" aria-label="Categorías, una por línea" placeholder="Algo que solo pasa en nuestra casa&#10;El tío siempre cuenta lo de ____">${esc(get('abp-cartas')||'')}</textarea><p id="cn" aria-live="polite">${cuenta(l.length)}</p><p>Se guardan en este móvil. Para jugar con ellas en varios, copia el texto, mándalo al grupo y que cada uno lo pegue aquí.</p><div class="row"><button class="go" data-go="home">Listo</button><button data-a="copiac">Copiar cartas</button></div>`)},
-sala(){const c=cfg();show(h2('Vuestro código')+`<div class="code">${S.code}</div><p>Cartas: ${DN[c.d].toLowerCase()} · ${SECS[c.t]} segundos · ${RDS[c.n]} rondas · gana quien tenga más ${S.w?'rondas':'puntos'}</p><p>Manda la invitación al grupo: lleva el enlace y el código. Quien ya tenga el juego abierto puede tocar «Unirme con un código» y escribirlo.</p><div class="row"><button class="go" data-a="ronda">Estamos todos</button><button data-a="copia">${navigator.share?'Enviar invitación':'Copiar invitación'}</button></div>${quit}`)},
+sala(){const c=cfg(),im=qr(enlace());show(h2(im?'Escanead y a jugar':'Vuestro código')+(im?`<div class="pase">${im}<b class="cd">${S.code}</b></div><p>Apuntad con la cámara del móvil y entráis directos a la partida. A quien esté lejos, mándale la invitación.</p>`:`<div class="code cd">${S.code}</div><p>Que abran el juego, toquen «Unirme con un código» y lo escriban.</p>`)+(c.d===2?'<p class="err">Esta partida usa vuestras cartas. Quien entre tiene que haberlas pegado antes en su móvil.</p>':'')+`<div class="row"><button class="go" data-a="ronda">Estamos todos</button><button data-a="copia">${navigator.share?'Enviar invitación':'Copiar invitación'}</button></div><p>Cartas: ${DN[c.d].toLowerCase()} · ${SECS[c.t]} segundos · ${RDS[c.n]} rondas · gana quien tenga más ${S.w?'rondas':'puntos'}</p>${quit}`)},
 ronda(){const l=letter(),n=j=>esc(S.pl[j].n);
  const ar=solo()?(S.tb?'Solo juegan las personas empatadas. El resto hace de jurado.':S.r?'Hace de árbitro quien esté a la izquierda del anterior.':'Hace de árbitro quien tenga los lóbulos de las orejas más pequeños.'):S.tb?`Juegan ${lista(S.act.map(n))}. ${S.act.length<S.pl.length?'El resto vota las respuestas.':''}`:`Árbitro de la ronda: <b>${n(who(0))}</b>`;
- show(h2(S.tb?'Ronda de desempate':`Ronda ${S.r+1} de ${rounds()}`)+`<p>${ar}</p>`+(S.rolled?jar(l)+`<p>${solo()?'El árbitro dice la letra en alto y cuenta tres. Pulsad todos a la vez.':'La misma letra para todos.'}</p><div class="row"><button class="go" data-a="ya">${solo()?'¡Ya!':'Empezar turnos'}</button><button data-a="otra">Cambiar letra</button></div>${solo()?'<p><small style="font-size:14px">Si cambiáis de letra, que lo haga todo el mundo el mismo número de veces.</small></p>':''}`:jar('')+'<div class="row"><button class="go" data-a="sacar">Sacar letra</button></div>')+pie,'mid')},
+ show(h2(S.tb?'Ronda de desempate':`Ronda ${S.r+1} de ${rounds()}`)+`<p>${ar}</p>`+(solo()&&!S.r?`<p>Partida <b>${S.code}</b><button class="txt" data-a="sala">Ver QR y código</button></p>`:'')+(S.rolled?jar(l)+`<p>${solo()?'El árbitro dice la letra en alto y cuenta tres. Pulsad todos a la vez.':'La misma letra para todos.'}</p><div class="row"><button class="go" data-a="ya">${solo()?'¡Ya!':'Empezar turnos'}</button><button data-a="otra">Cambiar letra</button></div>${solo()?'<p><small style="font-size:14px">Si cambiáis de letra, que lo haga todo el mundo el mismo número de veces.</small></p>':''}`:jar('')+'<div class="row"><button class="go" data-a="sacar">Sacar letra</button></div>')+pie,'mid')},
 pasa(){show(h2('Le toca a '+esc(S.pl[cur()].n))+jar(letter())+`<p>Pásale el móvil. Los demás, sin mirar.</p><div class="row"><button class="go" data-a="turno">Lo tengo, ¡ya!</button></div>${quit}`,'mid')},
 cuenta(){let n=3;show(`<div class="big count" id="ct" role="timer">3</div>`,'mid');play(440);tick=setInterval(()=>{n--;if(n){$('ct').textContent=n;play(440)}else{play(880,.3);S.end=Date.now()+secs()*1000;S.ans[cur()]=Array(8).fill('');go('juego')}},800)},
 juego(){const l=letter(),c=card(),a=S.ans[cur()];show(`<div class="top"><div class="let" aria-label="Letra ${l}">${l}</div><div class="time"><i id="tb"></i></div><div class="secs" id="ts" role="timer"></div></div><h2 tabindex="-1" style="position:absolute;clip-path:inset(50%)">Ronda ${S.r+1}, letra ${l}</h2><form id="fj" class="qs" autocomplete="off">${c.map((x,i)=>`<label for="a${i}"><span>${q(x)}</span><input id="a${i}" data-ai="${i}" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="${i<7?'next':'done'}" value="${esc(a[i])}"><small id="w${i}"></small></label>`).join('')}</form><div class="row"><button class="go" data-a="fin">He terminado</button><button data-a="mudo">${snd()?'Quitar sonido':'Poner sonido'}</button></div>${quit}`);
@@ -254,6 +256,9 @@ reglas(){desde=app.hidden?'home':S.scr;const b=(t,...p)=>`<div class="res reg"><
 const cuenta=n=>{const c=Math.floor(n/8),r=n%8;return(c?`${c} ${c===1?'carta completa':'cartas completas'}`:'Ninguna carta completa')+(r?` y ${r} ${r===1?'línea suelta':'líneas sueltas'} (faltan ${8-r} para otra)`:'')+'.'};
 const go=s=>{if(S&&V[s]&&!['home','crear','unir','uno','cartas'].includes(s)){S.scr=s;save()}V[s]()};
 const nueva=(code,mode,pl)=>{S={v:1,code,mode,w:decode(code).w,scr:'',r:0,k:0,rolled:false,pl:pl.map(n=>({n,tot:[]})),act:pl.map((_,i)=>i),base:0,rw:[],tb:0,tbs:[],champ:null,p:0,ans:pl.map(()=>Array(8).fill('')),pts:[],end:0}};
+const enlace=()=>/^https?:$/.test(location.protocol)?location.href.split('#')[0]+'#sala-'+S.code:'';
+/* qr.js: qrcode-generator, de Kazuhiko Arase, licencia MIT */
+const qr=u=>{if(!u||!window.qrcode)return'';const c=qrcode(0,'M');c.addData(u);c.make();const n=c.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(c.isDark(y,x))d+=`M${x+4} ${y+4}h1v1h-1z`;return`<svg viewBox="0 0 ${n+8} ${n+8}" shape-rendering="crispEdges" role="img" aria-label="Código QR para entrar en la partida ${S.code}"><path fill="#3b0d28" d="${d}"/></svg>`};
 const setHash=c=>{try{location.hash=c?'sala-'+c:''}catch{}};
 const puntua=()=>{S.pts=S.ans.map((a,j)=>a.map((x,i)=>!vale(j,i)?0:S.act.some(m=>m!==j&&vale(m,i)&&key(S.ans[m][i])===key(x))?1:2))};
 const avisos=()=>{for(let i=0;i<8;i++)$('w'+i).textContent=aviso(cur(),i)};
@@ -267,7 +272,8 @@ const A={
  crear(){nueva(encode(opt.d,opt.t,opt.n,opt.w),'code',['Tú']);setHash(S.code);go('sala')},
  uno(){const p=names.map((n,i)=>n.trim()||'Jugador '+(i+1));put('abp-nombres',JSON.stringify(names));nueva(encode(opt.d,opt.t,opt.n,opt.w),'uno',p);go('ronda')},
  mas(){names.push('');V.uno();$('n'+(names.length-1)).focus()},
- async copia(b){const u=/^https?:$/.test(location.protocol)?location.href.split('#')[0]+'#sala-'+S.code:'',t='Jugamos a «A bote pronto». '+(u?'Entra aquí: '+u+'\nSi te pide el código, es '+S.code+'.':'Abre el juego, toca «Unirme con un código» y escribe '+S.code+'.');
+ sala(){go('sala')},
+ async copia(b){const u=enlace(),t='Jugamos a «A bote pronto». '+(u?'Entra aquí: '+u+'\nSi te pide el código, es '+S.code+'.':'Abre el juego, toca «Unirme con un código» y escribe '+S.code+'.');
   if(navigator.share)try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}
   copy(b,t)},
  copiac(b){copy(b,$('tc').value)},
@@ -309,7 +315,7 @@ const reanuda=()=>{if(!decode(S.code)||!decks()[cfg().d].length){S=null;V.home()
 const start=d=>{try{const n=JSON.parse(get('abp-nombres'));if(Array.isArray(n)&&n.length>1)names=n.slice(0,8).map(String)}catch{}
  if(d&&d.S&&d.S.scr){S=d.S;reanuda();return}
  const m=/^#sala-([A-Z2-9]{4})$/i.exec(location.hash);let o=null;try{o=JSON.parse(get('abp-partida'))}catch{}
- if(m){const c=m[1].toUpperCase();if(o&&o.v===1&&o.code===c&&o.scr!=='final'){S=o;reanuda();return}note=c;V.unir();return}
+ if(m){const c=m[1].toUpperCase();if(o&&o.v===1&&o.code===c){S=o;reanuda();return}const er=entrar(c);if(er){note=c;V.unir();$('ce').textContent=er}return}
  V.home()};
 /* si alguien abre otra invitación con el juego ya abierto */
 addEventListener('hashchange',()=>{const m=/^#sala-([A-Z2-9]{4})$/i.exec(location.hash),c=m&&m[1].toUpperCase();if(c&&c!==S?.code){note=c;V.unir()}});
